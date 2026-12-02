@@ -15,13 +15,66 @@ xmlRegisterFsInputProviders();
 import xmlFormatter from "xml-formatter"
 const formatXml = xmlFormatter as unknown as typeof xmlFormatter.default
 
+// formatXml() indents each level of nesting with its default indentation of 4 spaces
+const FORMAT_INDENTATION = 4;
+
+/**
+ * the size of a document once formatXml() has formatted it, worked out in one pass over its text without formatting it.
+ * The formatter puts each tag, comment and processing instruction on a line of its own, indented for its depth, so the
+ * formatted text grows with the depth: a document of a few kilobytes nested thousands of levels deep becomes hundreds of
+ * megabytes, and the formatter runs out of memory before the depth limit of the parser is applied. A start tag whose only
+ * content is text stays on one line with its end tag, so this is at least the size of the formatted text
+ *
+ * @param {string} document  the text of the document
+ * @returns {number} the size of the formatted text, in characters
+ */
+export function formattedSize(document: string): number {
+	let size = document.length,
+		depth = 0,
+		start = document.indexOf("<");
+	// the position after the next occurrence of the end of a construct
+	const after = (from: number, end: string): number => {
+		const found = document.indexOf(end, from);
+		return found < 0 ? document.length : found + end.length;
+	};
+	while (start >= 0) {
+		let next: number;
+		if (document.startsWith("<!--", start)) next = after(start + 4, "-->");
+		else if (document.startsWith("<![CDATA[", start)) next = after(start + 9, "]]>");
+		else if (document.startsWith("<?", start)) next = after(start + 2, "?>");
+		else {
+			next = after(start + 1, ">");
+			if (document[start + 1] == "/") depth = Math.max(depth - 1, 0);
+			else if (document[start + 1] != "!" && document[next - 2] != "/") {
+				// a start tag is indented for its own depth, and its content is one level deeper
+				size += depth * FORMAT_INDENTATION + 1;
+				depth++;
+				start = document.indexOf("<", next);
+				continue;
+			}
+		}
+		size += depth * FORMAT_INDENTATION + 1;
+		start = document.indexOf("<", next);
+	}
+	return size;
+}
+
+/**
+ * whether a document can be formatted: its formatted text would not be more than maxFormattedGrowth() times its size
+ * (server.maxFormattedGrowth). Valid documents grow by less than half when they are formatted
+ *
+ * @param {string} document  the text of the document
+ * @returns {boolean} true if the document can be formatted
+ */
+export const canFormat = (document: string): boolean => formattedSize(document) <= maxFormattedGrowth() * document.length;
+
 import { elementize } from "./utils.mts"
 
 import { dvbi } from "./DVB-I_definitions.mts"
 import { FATAL, APPLICATION, INFORMATION, WARNING, DEBUG } from "./error_list.mts"
 import type { ReportedErrorType } from "./error_list.mts"
 import ErrorList from "./error_list.mts"
-import { StandardStatus } from "./globals.mts"
+import { StandardStatus, maxFormattedGrowth } from "./globals.mts"
 import { parameterCheck } from "./utils.mts"
 import { keys } from "./common_errors.mts"
 
@@ -201,7 +254,9 @@ export function SchemaCheck(XML: XmlDocument, XSD: XmlDocument, XSDfilename: str
 	} catch (err) {
 		const details = validationDetails(err);
 		if (details) {
-			const lines = formatXml(XML.toString(), { collapseContent: true, lineSeparator: "\n", strictMode: true }).split("\n");
+			// the lines of the document as it was parsed: formatted, unless formatting it would make it too large (SchemaLoad())
+			const text = XML.toString();
+			const lines = (canFormat(text) ? formatXml(text, { collapseContent: true, lineSeparator: "\n", strictMode: true }) : text).split("\n");
 			details.forEach((ve) => {
 				errs.addError({ code: errCode, message: ve.message, fragment: lines[ve.line - 1], line: ve.line, key: keys.k_XSDValidation });
 			});
@@ -293,11 +348,23 @@ export function SchemaLoad(document: string, errs: ErrorList, errCode: string): 
 			);
 		else errs.addError({ type: FATAL, code: `${errCode}-2`, message: `Raw XML parsing failed: ${errorMessage(err)}`, key: keys.k_MalformedXML });
 	}
-	try {
-		prettyXML = formatXml(document.replace(/(\n\t)/gm, "\n"), { collapseContent: true, lineSeparator: "\n" });
-	} catch (err) {
-		errs.addError({ type: FATAL, code: `${errCode}-10`, message: `XML format failed: ${err instanceof Error ? err.cause : err}`, key: keys.k_MalformedXML });
-		return null;
+	// the document is formatted for the listing of the results, unless that would make it too large: then it is listed, and
+	// its rules are checked, as it is
+	if (canFormat(document))
+		try {
+			prettyXML = formatXml(document.replace(/(\n\t)/gm, "\n"), { collapseContent: true, lineSeparator: "\n" });
+		} catch (err) {
+			errs.addError({ type: FATAL, code: `${errCode}-10`, message: `XML format failed: ${err instanceof Error ? err.cause : err}`, key: keys.k_MalformedXML });
+			return null;
+		}
+	else {
+		prettyXML = document;
+		errs.addError({
+			type: INFORMATION,
+			code: `${errCode}-13`,
+			message: `the document is listed as it is: formatting it would make it more than ${maxFormattedGrowth()} times larger`,
+			key: keys.k_MalformedXML,
+		});
 	}
 	try {
 		tmp = XmlDocument.fromString(prettyXML);

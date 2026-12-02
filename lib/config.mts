@@ -39,6 +39,7 @@ export type ValidatorConfig = Readonly<{
 	tls: Readonly<{ key: string; certificate: string }>; // the files of the HTTPS server, which is started when both exist
 	shutdownGraceMs: number; // how long a shutdown waits for the requests in progress
 	maxDocumentBytes: number; // the largest document that can be sent to be validated
+	maxFormattedGrowth: number; // how many times its size a document can grow when it is formatted for the listing
 	motd?: string; // HTML shown at the top of each page
 	archiveFolder: string; // where the documents validated are archived, when the folder exists
 	logFolder: string; // where the request log is written, when the folder exists
@@ -57,7 +58,7 @@ export type ValidatorConfig = Readonly<{
 
 // the settings that are only in the configuration file (they have no command line option). A configuration made without
 // them (e.g. by a test) has their coded values
-const FILE_ONLY_OPTIONS = ["tls_key", "tls_certificate", "shutdown_grace_ms", "max_document_bytes", "user_agent", "fetch_timeout_ms", "max_response_bytes", "max_traversal", "max_depth", "archive", "logs", "spam_endpoints", "spam_protocol", "spam_redirections"];
+const FILE_ONLY_OPTIONS = ["tls_key", "tls_certificate", "shutdown_grace_ms", "max_document_bytes", "max_formatted_growth", "user_agent", "fetch_timeout_ms", "max_response_bytes", "max_traversal", "max_depth", "archive", "logs", "spam_endpoints", "spam_protocol", "spam_redirections"];
 
 const positiveWholeNumber = (options: commandLineArgs.CommandLineOptions, name: string): number | undefined => {
 	if (!HasProperty(options, name)) return undefined;
@@ -118,6 +119,7 @@ export function loadConfig(options: commandLineArgs.CommandLineOptions): Validat
 		tls: Object.freeze({ key: value("tls_key") as string, certificate: value("tls_certificate") as string }),
 		shutdownGraceMs: value("shutdown_grace_ms") as number,
 		maxDocumentBytes: value("max_document_bytes") as number,
+		maxFormattedGrowth: value("max_formatted_growth") as number,
 		motd,
 		archiveFolder: value("archive") as string,
 		logFolder: value("logs") as string,
@@ -138,7 +140,8 @@ export function loadConfig(options: commandLineArgs.CommandLineOptions): Validat
 
 /**
  * set the fetch policy for the validations made through the server, and the settings of the process (the User-Agent and
- * timeout of the retrievals of reference data, the shutdown grace period, and the archive and log folders)
+ * timeout of the retrievals of reference data, the shutdown grace period, the archive and log folders, and how much a
+ * document can grow when it is formatted)
  */
 export function applyFetchPolicy(config: ValidatorConfig): void {
 	setSystemSettings({
@@ -147,6 +150,7 @@ export function applyFetchPolicy(config: ValidatorConfig): void {
 		shutdownGraceMs: config.shutdownGraceMs,
 		archiveFolder: config.archiveFolder,
 		logFolder: config.logFolder,
+		maxFormattedGrowth: config.maxFormattedGrowth,
 	});
 	configureFetchPolicy({
 		allowPrivateAddresses: config.fetch.allowPrivateAddresses,

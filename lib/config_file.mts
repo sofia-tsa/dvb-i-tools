@@ -23,7 +23,7 @@ import { isIP } from "net"
 import chalk from "chalk"
 
 import { __dirname, Default_SLEPR, MOTD } from "./data_locations.mts"
-import { CORSoptions, CORSlibrary, DEFAULT_FETCH_TIMEOUT_MS, DEFAULT_USER_AGENT, HTTPPort, SHUTDOWN_GRACE_MS, read_string_options } from "./globals.mts"
+import { CORSoptions, CORSlibrary, DEFAULT_FETCH_TIMEOUT_MS, DEFAULT_MAX_FORMATTED_GROWTH, DEFAULT_USER_AGENT, HTTPPort, SHUTDOWN_GRACE_MS, read_string_options } from "./globals.mts"
 import { DEFAULT_PROCESSING, SLR_Processing_Modes } from "./slepr.mts"
 import { DEFAULT_MAX_TRAVERSAL } from "./safe_fetch.mts"
 import { HasProperty } from "./utils.mts"
@@ -82,6 +82,13 @@ const feature = (name: string, option: string, what: string): SettingDefinition 
 export const ALL_IN_ONE_SETTINGS: readonly SettingDefinition[] = Object.freeze([
 	...commonSettings(HTTPPort.all_in_one, { default: 0, description: "the number of cluster workers, or 0 for a single process" }),
 	{ path: "server.maxDocumentBytes", option: "max_document_bytes", type: "positive", default: 10 * MB, description: "the largest document that can be sent to be validated" },
+	{
+		path: "server.maxFormattedGrowth",
+		option: "max_formatted_growth",
+		type: "positive",
+		default: DEFAULT_MAX_FORMATTED_GROWTH,
+		description: "how many times its size a document can grow when it is formatted for the listing: one that would grow more is listed as it is",
+	},
 	feature("sl", "nosl", "Service List validation"),
 	feature("pl", "nopl", "Playlist validation"),
 	feature("cg", "nocg", "Content Guide validation"),

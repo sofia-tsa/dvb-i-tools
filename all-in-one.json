@@ -6,7 +6,8 @@
 		"workers": 0,
 		"corsMode": "library",
 		"shutdownGraceMs": 8000,
-		"maxDocumentBytes": 10485760
+		"maxDocumentBytes": 10485760,
+		"maxFormattedGrowth": 4
 	},
 	"features": { "sl": true, "pl": true, "cg": true, "slr": true, "ait": true, "csr": true },
 	"fetch": {

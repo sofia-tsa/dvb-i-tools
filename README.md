@@ -136,7 +136,7 @@ With `--workers`, the primary passes the signal on to the workers and does not r
 - `--config <filename>` the configuration file, read over `all-in-one.json` (see [Configuration files](#configuration-files))
 - `--help [-h]` server and client command help
 
-Documents retrieved for validation (by URL or by traversal) must use `http:` or `https:`, are limited to 10 MB and a 3 second timeout. A single validation traverses at most 10 levels deep. These limits, and the others that have no option, are settings of the [configuration file](#configuration-files).
+Documents retrieved for validation (by URL or by traversal) must use `http:` or `https:`, are limited to 10 MB and a 3 second timeout. A document is formatted for the listing of the results unless that would make it more than 4 times larger (`server.maxFormattedGrowth`), as a deeply nested one would: it is then listed as it is, with the information `<code>-13`. A single validation traverses at most 10 levels deep. These limits, and the others that have no option, are settings of the [configuration file](#configuration-files).
 
 ### Configuration files
 
@@ -190,6 +190,7 @@ The settings (the default of a file or folder is in the program's folder):
 | `spamBlocker.protocol` |  | `"http"` | yes | yes | the protocol of the spam blocker's redirects (`http`, `https`) |
 | `spamBlocker.redirections` |  | `[]` | yes | yes | the addresses of the spam blocker's redirects |
 | `server.maxDocumentBytes` |  | `10485760` | yes |  | the largest document that can be sent to be validated |
+| `server.maxFormattedGrowth` |  | `4` | yes |  | how many times its size a document can grow when it is formatted for the listing: one that would grow more is listed as it is |
 | `features.sl` | `--nosl` (the opposite) | `true` | yes |  | offer Service List validation |
 | `features.pl` | `--nopl` (the opposite) | `true` | yes |  | offer Playlist validation |
 | `features.cg` | `--nocg` (the opposite) | `true` | yes |  | offer Content Guide validation |

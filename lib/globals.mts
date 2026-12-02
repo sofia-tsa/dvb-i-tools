@@ -25,6 +25,8 @@ export const SHUTDOWN_SIGNALS: NodeJS.Signals[] = ["SIGTERM", "SIGINT"];
 // gives others (fetch.userAgent and fetch.timeoutMs, issue #147)
 export const DEFAULT_USER_AGENT = "DVB-I validator";
 export const DEFAULT_FETCH_TIMEOUT_MS = 3000;
+// how many times its size a document can grow when it is formatted for the listing of the results (schema_checks.mts)
+export const DEFAULT_MAX_FORMATTED_GROWTH = 4;
 
 export const CORSmanual: string = "manual",
 	CORSlibrary: string = "library",
@@ -53,12 +55,13 @@ type SystemSettings = {
 	shutdownGraceMs: number; // how long a shutdown waits for the requests in progress
 	archiveFolder?: string; // where the documents validated are archived, when the folder exists (logger.mts)
 	logFolder?: string; // where the request log is written, when the folder exists (request_logging.mts)
+	maxFormattedGrowth: number; // how many times its size a document can grow when it is formatted (schema_checks.mts)
 };
-const systemSettings: SystemSettings = { shutdownGraceMs: SHUTDOWN_GRACE_MS };
+const systemSettings: SystemSettings = { shutdownGraceMs: SHUTDOWN_GRACE_MS, maxFormattedGrowth: DEFAULT_MAX_FORMATTED_GROWTH };
 
 /**
  * set the settings of the process from the configuration: the User-Agent and timeout of every retrieval, the shutdown
- * grace period, and the archive and log folders
+ * grace period, the archive and log folders, and how much a document can grow when it is formatted
  */
 export function setSystemSettings(settings: Partial<SystemSettings> & { userAgent?: string; fetchTimeoutMs?: number }): void {
 	const { userAgent, fetchTimeoutMs, ...rest } = settings;
@@ -71,6 +74,7 @@ export const userAgent = (): string => (fetch_options.headers as Record<string, 
 export const shutdownGraceMs = (): number => systemSettings.shutdownGraceMs;
 export const archiveFolder = (): string | undefined => systemSettings.archiveFolder;
 export const logFolder = (): string | undefined => systemSettings.logFolder;
+export const maxFormattedGrowth = (): number => systemSettings.maxFormattedGrowth;
 
 export type LoadOptions = {
 	useURLs: boolean	// when true, load from network locations, else use local files
