@@ -462,7 +462,7 @@ If a subdirectory named `./logs` exists (`files.logs` of the configuration file,
 
 `<server>/check` gives a basic/primitive UI. Select the valildation type (Service List or Content Guide) and provide either a URL or local file. Press "Validate!" button. Await results!
 
-An uploaded file can be up to 10 MB, the same limit as a document sent in the body of a `POST` to the `/validate_*` endpoints. A larger file is answered with `413`. The form does not use cookies or sessions: it shows the choices just submitted with the results, and the defaults when it is opened again.
+An uploaded file can be up to 10 MB, the same limit as a document sent in the body of a `POST` to the `/validate_*` endpoints. A larger file is answered with `413`. The form is limited as a whole too: one file is validated (more than one is refused), and at most 32 fields of up to 64 KB each are read. The form does not use cookies or sessions: it shows the choices just submitted with the results, and the defaults when it is opened again.
 
 #### GET and POST
 

@@ -241,6 +241,10 @@ async function DVB_I_check(
 
 // the form's fields, which come with an uploaded document or alone
 const FORM_FIELDS = express.urlencoded({ extended: true });
+// the most fields of a /check form that are read, and the largest value of one: the form has 13 fields, the largest of which
+// is a URL
+const FORM_FIELD_LIMIT = 32,
+	FORM_FIELD_BYTES = 64 * 1024;
 
 /**
  * the /check form, when the server offers any document type
@@ -253,8 +257,13 @@ export function checkRouter(config: ValidatorConfig, services: ValidatorServices
 	const router = express.Router();
 	const { sl, pl, cg, slr, ait } = config.features;
 	// an uploaded document has the same size limit as a document sent to the /validate_* endpoints (a larger one is
-	// answered with 413)
-	const formFile = fileupload({ limits: { fileSize: config.maxDocumentBytes }, abortOnLimit: true });
+	// answered with 413). The form is held in memory, so it is limited as a whole too: without the other limits, one request
+	// with many files, or many fields, each under its limit, could hold any amount of memory. A second file is kept so that it
+	// is refused ("only one file can be validated at a time"), and further files and fields are ignored
+	const formFile = fileupload({
+		limits: { fileSize: config.maxDocumentBytes, files: 2, fields: FORM_FIELD_LIMIT, fieldSize: FORM_FIELD_BYTES },
+		abortOnLimit: true,
+	});
 	if (sl || pl || cg || slr || ait)
 		router.all("/check", xmlBody(config.maxDocumentBytes), formFile, FORM_FIELDS, async (req: express.Request, res: express.Response) => {
 			await DVB_I_check(req, res, services.slcheck, services.plcheck, services.cgcheck, services.slrcheck, services.aitcheck, sl, pl, cg, slr, ait, config.allowTraversal, config.motd);
